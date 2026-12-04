@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数学竞赛获奖名单查询 · 原型</title>
+<style>
+  :root{
+    --bg:#f5f7fb; --card:#ffffff; --line:#e6ebf2; --text:#1f2a3d;
+    --muted:#7a879e; --accent:#2f6fed; --gold:#b8860b; --green:#1f9d6b; --red:#d9534f;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6}
+  .wrap{max-width:960px;margin:0 auto;padding:24px 16px}
+  header h1{font-size:22px;margin-bottom:6px}
+  header p{color:var(--muted);font-size:14px}
+  .badge{display:inline-block;background:#eaf1fe;color:var(--accent);border-radius:12px;padding:2px 10px;font-size:12px;margin-left:8px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:18px;box-shadow:0 1px 3px rgba(31,42,61,.06)}
+  .tabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .tab{padding:8px 14px;border-radius:10px;background:#eef2f8;color:var(--muted);cursor:pointer;border:1px solid transparent;font-size:14px}
+  .tab.active{background:var(--accent);color:#fff}
+  .search-row{display:flex;gap:10px;flex-wrap:wrap}
+  input[type=text]{flex:1;min-width:200px;background:#fff;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 12px;font-size:15px}
+  input::placeholder{color:var(--muted)}
+  button.btn{background:var(--accent);border:none;color:#fff;border-radius:10px;padding:10px 16px;font-size:15px;cursor:pointer}
+  button.btn.ghost{background:#eef2f8;color:var(--text)}
+  .meta{color:var(--muted);font-size:13px;margin-top:10px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left}
+  th{color:var(--muted);font-weight:600;font-size:13px}
+  .award-1{color:var(--gold)}
+  .school-rank{color:var(--green)}
+  .empty{color:var(--muted);text-align:center;padding:30px 0}
+  .stat-grid{display:flex;gap:16px;flex-wrap:wrap;margin-top:6px}
+  .stat{background:#f7f9fc;border:1px solid var(--line);border-radius:12px;padding:12px 16px;min-width:130px}
+  .stat .num{font-size:22px;font-weight:700}
+  .stat .label{color:var(--muted);font-size:12px}
+  .note{font-size:12px;color:var(--muted);margin-top:10px}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>数学竞赛获奖名单查询 <span class="badge">原型 · 空数据</span></h1>
+    <p>按考试组别筛选，输入姓名检索同名获奖者；名单顺序位为名单原始排列序号，不等于官方排名。</p>
+  </header>
+
+  <div class="card">
+    <div class="tabs" id="groupTabs"></div>
+    <div class="search-row">
+      <input type="text" id="nameInput" placeholder="输入姓名搜索，如：张三">
+      <button class="btn" id="searchBtn">搜索</button>
+      <button class="btn ghost" id="resetBtn">重置</button>
+    </div>
+    <div class="meta" id="resultMeta"></div>
+  </div>
+
+  <div class="card">
+    <div class="stat-grid" id="stats"></div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-bottom:12px">获奖人员（按名单顺序）</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>名单顺序位</th><th>姓名</th><th>学校</th><th>组别</th><th>奖项</th><th>学校上榜名次</th>
+        </tr>
+      </thead>
+      <tbody id="resultBody"></tbody>
+    </table>
+    <div class="empty hidden" id="emptyTip">当前组别暂无数据；名单公布后填入 results 数组即可。</div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-bottom:12px">学校汇总（按上榜人数排序）</h3>
+    <table>
+      <thead>
+        <tr><th>学校名次</th><th>学校</th><th>上榜人数</th><th>一等奖</th><th>二等奖</th><th>三等奖</th></tr>
+      </thead>
+      <tbody id="schoolBody"></tbody>
+    </table>
+  </div>
+
+  <p class="note">数据字段说明：name 姓名；school 学校；group 考试组别；award 奖项；orderInGroup 组别内名单顺序位。学校名次由上榜人数与奖项数汇总计算。</p>
+</div>
+
+<script>
+// ====== 名单数据：公布后把数组填入这里 ======
+// orderInGroup 为组别内名单原始顺序序号（从 1 开始）
+const results = [
+  { name:"张伟", school:"湖北科技职业学院", group:"非数A类", award:"一等奖", orderInGroup:1 },
+  { name:"李娜", school:"武汉大学", group:"非数A类", award:"一等奖", orderInGroup:2 },
+  { name:"张伟", school:"华中科技大学", group:"非数B类", award:"二等奖", orderInGroup:1 },
+  { name:"王芳", school:"湖北大学", group:"非数B类", award:"二等奖", orderInGroup:2 },
+  { name:"刘洋", school:"湖北科技职业学院", group:"C类（高职高专）", award:"三等奖", orderInGroup:1 },
+  { name:"陈静", school:"武汉理工大学", group:"数A类", award:"一等奖", orderInGroup:1 },
+  { name:"赵磊", school:"华中师范大学", group:"数B类", award:"二等奖", orderInGroup:1 },
+  { name:"孙丽", school:"湖北科技职业学院", group:"C类（高职高专）", award:"三等奖", orderInGroup:2 },
+];
+// ============================================
+
+const awardRank = ["一等奖","二等奖","三等奖"];
+const groupTabs = document.getElementById("groupTabs");
+const resultBody = document.getElementById("resultBody");
+const schoolBody = document.getElementById("schoolBody");
+const resultMeta = document.getElementById("resultMeta");
+const emptyTip = document.getElementById("emptyTip");
+const stats = document.getElementById("stats");
+
+let activeGroup = "全部";
+let currentName = "";
+
+const groupOrder = ["数A类","数B类","非数A类","非数B类","C类（高职高专）"];
+
+function allGroups(){
+  const g = new Set(results.map(r=>r.group));
+  const ordered = groupOrder.filter(x=>g.has(x));
+  const rest = Array.from(g).filter(x=>!groupOrder.includes(x));
+  return ["全部", ...ordered, ...rest];
+}
+
+function filtered(){
+  return results.filter(r=>{
+    if(activeGroup!=="全部" && r.group!==activeGroup) return false;
+    if(currentName && !r.name.includes(currentName.trim())) return false;
+    return true;
+  }).sort((a,b)=> a.orderInGroup-b.orderInGroup);
+}
+
+function schoolSummary(rows){
+  const map = new Map();
+  rows.forEach(r=>{
+    if(!map.has(r.school)) map.set(r.school,{school:r.school,total:0,一等奖:0,二等奖:0,三等奖:0});
+    const s=map.get(r.school);
+    s.total++; s[r.award]=(s[r.award]||0)+1;
+  });
+  return Array.from(map.values()).sort((a,b)=> b.total-a.total || (b["一等奖"]||0)-(a["一等奖"]||0));
+}
+
+function renderTabs(){
+  groupTabs.innerHTML="";
+  allGroups().forEach(g=>{
+    const el=document.createElement("div");
+    el.className="tab"+(g===activeGroup?" active":"");
+    el.textContent=g;
+    el.onclick=()=>{activeGroup=g;renderTabs();render()};
+    groupTabs.appendChild(el);
+  });
+}
+
+function render(){
+  const rows=filtered();
+  resultBody.innerHTML="";
+  emptyTip.classList.toggle("hidden", rows.length>0);
+
+  rows.forEach(r=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML=`
+      <td>${r.orderInGroup}</td>
+      <td>${r.name}</td>
+      <td>${r.school}</td>
+      <td>${r.group}</td>
+      <td class="award-1">${r.award}</td>
+      <td class="school-rank">—</td>`;
+    resultBody.appendChild(tr);
+  });
+
+  const schools=schoolSummary(results.filter(r=>activeGroup==="全部"||r.group===activeGroup));
+  schoolBody.innerHTML="";
+  schools.forEach((s,i)=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td>${i+1}</td><td>${s.school}</td><td>${s.total}</td><td>${s["一等奖"]||0}</td><td>${s["二等奖"]||0}</td><td>${s["三等奖"]||0}</td>`;
+    schoolBody.appendChild(tr);
+  });
+
+  stats.innerHTML=`
+    <div class="stat"><div class="num">${results.length}</div><div class="label">上榜总人数</div></div>
+    <div class="stat"><div class="num">${new Set(results.map(r=>r.school)).size}</div><div class="label">涉及学校</div></div>
+    <div class="stat"><div class="num">${schools.length}</div><div class="label">学校排名条目</div></div>`;
+
+  resultMeta.textContent = rows.length? `共 ${rows.length} 条结果` : "";
+}
+
+document.getElementById("searchBtn").onclick=()=>{currentName=document.getElementById("nameInput").value;render()};
+document.getElementById("nameInput").addEventListener("keydown",e=>{if(e.key==="Enter"){currentName=e.target.value;render();}});
+document.getElementById("resetBtn").onclick=()=>{currentName="";document.getElementById("nameInput").value="";activeGroup="全部";renderTabs();render()};
+
+renderTabs();
+render();
+</script>
+</body>
+</html>
