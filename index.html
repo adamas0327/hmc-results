@@ -37,6 +37,10 @@
   .stat .num{font-size:22px;font-weight:700}
   .stat .label{color:var(--muted);font-size:12px}
   .note{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.8}
+  .section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+  .list-toggle{background:#eef2f8;color:var(--text);border:none;border-radius:10px;padding:8px 14px;font-size:14px;cursor:pointer;white-space:nowrap}
+  .list-toggle[disabled]{opacity:.45;cursor:default}
+  .collapsed .table-scroll{display:none}
   .hidden{display:none}
 </style>
 </head>
@@ -61,8 +65,11 @@
     <div class="stat-grid" id="stats"></div>
   </div>
 
-  <div class="card">
-    <h3 style="margin-bottom:12px">获奖人员（按名单顺序）</h3>
+  <div class="card" id="resultCard">
+    <div class="section-head">
+      <h3>获奖人员（按名单顺序）</h3>
+      <button class="list-toggle" id="listToggle" type="button" aria-expanded="false">展开列表</button>
+    </div>
     <div class="table-scroll">
       <table>
         <thead>
@@ -105,9 +112,12 @@ const schoolBody = document.getElementById("schoolBody");
 const resultMeta = document.getElementById("resultMeta");
 const emptyTip = document.getElementById("emptyTip");
 const stats = document.getElementById("stats");
+const resultCard = document.getElementById("resultCard");
+const listToggle = document.getElementById("listToggle");
 
 let activeGroup = "全部";
 let currentName = "";
+let listExpanded = false;
 
 const groupOrder = ["数A类","数B类","非数A类","非数B类","C类（高职高专）"];
 
@@ -137,6 +147,13 @@ function schoolSummary(rows){
     s.total++; s[r.award]=(s[r.award]||0)+1;
   });
   return Array.from(map.values()).sort((a,b)=> b.total-a.total || (b["一等奖"]||0)-(a["一等奖"]||0));
+}
+
+function updateListToggle(rowCount){
+  resultCard.classList.toggle("collapsed", !listExpanded);
+  listToggle.disabled = rowCount === 0;
+  listToggle.textContent = listExpanded ? "收起列表" : "展开列表";
+  listToggle.setAttribute("aria-expanded", String(listExpanded));
 }
 
 function renderTabs(){
@@ -177,6 +194,9 @@ function render(){
     resultBody.appendChild(tr);
   });
 
+  listExpanded = false;
+  updateListToggle(rows.length);
+
   stats.innerHTML=`
     <div class="stat"><div class="num">${results.length}</div><div class="label">上榜总人数</div></div>
     <div class="stat"><div class="num">${new Set(results.map(r=>r.school)).size}</div><div class="label">涉及学校</div></div>
@@ -185,6 +205,7 @@ function render(){
   resultMeta.textContent = rows.length? `共 ${rows.length} 条结果` : "";
 }
 
+listToggle.onclick=()=>{listExpanded=!listExpanded;updateListToggle(resultBody.rows.length)};
 document.getElementById("searchBtn").onclick=()=>{currentName=document.getElementById("nameInput").value;render()};
 document.getElementById("nameInput").addEventListener("keydown",e=>{if(e.key==="Enter"){currentName=e.target.value;render();}});
 document.getElementById("resetBtn").onclick=()=>{currentName="";document.getElementById("nameInput").value="";activeGroup="全部";renderTabs();render()};
