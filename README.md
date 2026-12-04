@@ -4,6 +4,7 @@
 - `index.html`：页面结构、样式与交互。
 - `results.js`：名单数据；当前为第十七届湖北赛区初赛名单测试导入，共 6505 条、69 所学校。
 - 结构化校验结果保留在本地 `source/results-17th.json`；公示 PDF 原件本地归档，未纳入 Pages 仓库。
+- `.github/workflows/sync-results.yml`：本次通过临时上传链接取得 `results.js`；工作流校验记录数、学校数和证书唯一性后再提交数据文件。
 
 ## 已验证
 - 纯静态 HTML+JS，本地 `python3 -m http.server` 启动返回 200，页面与 `results.js` 均可加载。
