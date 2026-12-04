@@ -101,7 +101,7 @@
   </div>
 
   <p class="note">
-    数据字段说明：name 姓名；school 学校；group 考试组别；award 奖项；orderInGroup 组别内名次；cert 证书编号；schoolOrder 同一学校且同一组别内按榜单原始顺序排列的校内名次；各组别单独排名。学校汇总名次仍按上榜人数与一等奖人数排序。访问次数仅记录当前浏览器本机的页面加载次数，不跨设备累计。<br>
+    数据字段说明：name 姓名；school 学校；group 考试组别；award 奖项；orderInGroup 页面显示为全省名次；cert 证书编号；schoolOrder 同一学校且同一组别内按榜单原始顺序排列的校内名次。学校汇总名次仍按上榜人数与一等奖人数排序。访问次数仅记录当前浏览器本机的页面加载次数，不跨设备累计。<br>
     来源：第十七届全国大学生数学竞赛初赛官方通知 <a href="https://www.cmathc.org.cn/csmd/390.html">cmathc.org.cn/csmd/390.html</a>；公示名单转载 PDF：<a href="https://www.hbfs.edu.cn/_upload/article/files/18/23/d4c82a4d45b599a1139f67e1e0d9/3e5addd5-70b3-4156-8c22-69a134661ac5.pdf">湖北经济学院法商学院转载件</a>。第十八届正式名单公布后，本测试数据将被清空并替换为官方名单。
   </p>
 </div>
@@ -206,7 +206,7 @@ function render(expandList=false){
     item.className="person-item";
     item.innerHTML=`
       <div class="person-main">
-        <span class="rank-badge">组别第 ${r.orderInGroup}</span>
+        <span class="rank-badge">全省第 ${r.orderInGroup}</span>
         <span class="person-name">${r.name}</span>
         <span class="award-1">${r.award}</span>
         <span class="rank-inline">校内第 ${r.schoolOrder}</span>
