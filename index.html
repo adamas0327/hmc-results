@@ -101,7 +101,7 @@
   </div>
 
   <p class="note">
-    数据字段说明：name 姓名；school 学校；group 考试组别；award 奖项；provinceOrder 全省名次；orderInGroup 组别内名单顺序位；cert 证书编号；schoolOrder 校内名次，即同一学校内按榜单原始顺序排列的第几位。学校汇总名次仍按上榜人数与一等奖人数排序。<br>
+    数据字段说明：name 姓名；school 学校；group 考试组别；award 奖项；orderInGroup 组别内名次；cert 证书编号；schoolOrder 同一学校且同一组别内按榜单原始顺序排列的校内名次；各组别单独排名。学校汇总名次仍按上榜人数与一等奖人数排序。访问次数仅记录当前浏览器本机的页面加载次数，不跨设备累计。<br>
     来源：第十七届全国大学生数学竞赛初赛官方通知 <a href="https://www.cmathc.org.cn/csmd/390.html">cmathc.org.cn/csmd/390.html</a>；公示名单转载 PDF：<a href="https://www.hbfs.edu.cn/_upload/article/files/18/23/d4c82a4d45b599a1139f67e1e0d9/3e5addd5-70b3-4156-8c22-69a134661ac5.pdf">湖北经济学院法商学院转载件</a>。第十八届正式名单公布后，本测试数据将被清空并替换为官方名单。
   </p>
 </div>
@@ -123,17 +123,22 @@ const listToggle = document.getElementById("listToggle");
 let activeGroup = "全部";
 let currentName = "";
 let listExpanded = false;
+let visits = 1;
+try {
+  visits = Number(localStorage.getItem("hmc-results-visits") || 0) + 1;
+  localStorage.setItem("hmc-results-visits", String(visits));
+} catch (_) {}
 
 const groupOrder = ["数A类","数B类","非数A类","非数B类","C类（高职高专）"];
 const displayOrder = [...results].sort((a,b)=>{
   const groupDiff = groupOrder.indexOf(a.group)-groupOrder.indexOf(b.group);
   return groupDiff || a.orderInGroup-b.orderInGroup;
 });
-const schoolOrderCounter = new Map();
-displayOrder.forEach((r, index)=>{
-  r.provinceOrder = index + 1;
-  const n = (schoolOrderCounter.get(r.school) || 0) + 1;
-  schoolOrderCounter.set(r.school, n);
+const schoolGroupOrderCounter = new Map();
+displayOrder.forEach(r=>{
+  const key = r.school + "\u0000" + r.group;
+  const n = (schoolGroupOrderCounter.get(key) || 0) + 1;
+  schoolGroupOrderCounter.set(key, n);
   r.schoolOrder = n;
 });
 
@@ -201,7 +206,7 @@ function render(expandList=false){
     item.className="person-item";
     item.innerHTML=`
       <div class="person-main">
-        <span class="rank-badge">全省第 ${r.provinceOrder}</span>
+        <span class="rank-badge">组别第 ${r.orderInGroup}</span>
         <span class="person-name">${r.name}</span>
         <span class="award-1">${r.award}</span>
         <span class="rank-inline">校内第 ${r.schoolOrder}</span>
@@ -216,7 +221,8 @@ function render(expandList=false){
   stats.innerHTML=`
     <div class="stat"><div class="num">${results.length}</div><div class="label">上榜总人数</div></div>
     <div class="stat"><div class="num">${new Set(results.map(r=>r.school)).size}</div><div class="label">涉及学校</div></div>
-    <div class="stat"><div class="num">${schools.length}</div><div class="label">学校排名条目</div></div>`;
+    <div class="stat"><div class="num">${schools.length}</div><div class="label">学校排名条目</div></div>
+    <div class="stat"><div class="num">${visits}</div><div class="label">本机访问次数</div></div>`;
 
   resultMeta.textContent = rows.length? `共 ${rows.length} 条结果` : "";
 }
