@@ -178,12 +178,12 @@ function renderTabs(){
     const el=document.createElement("div");
     el.className="tab"+(g===activeGroup?" active":"");
     el.textContent=g;
-    el.onclick=()=>{activeGroup=g;renderTabs();render()};
+    el.onclick=()=>{activeGroup=g;renderTabs();render(true)};
     groupTabs.appendChild(el);
   });
 }
 
-function render(){
+function render(expandList=false){
   const rows=filtered();
   resultList.innerHTML="";
   emptyTip.classList.toggle("hidden", rows.length>0);
@@ -210,7 +210,7 @@ function render(){
     resultList.appendChild(item);
   });
 
-  listExpanded = false;
+  listExpanded = expandList;
   updateListToggle(rows.length);
 
   stats.innerHTML=`
@@ -222,9 +222,9 @@ function render(){
 }
 
 listToggle.onclick=()=>{listExpanded=!listExpanded;updateListToggle(resultList.children.length)};
-document.getElementById("searchBtn").onclick=()=>{currentName=document.getElementById("nameInput").value;render()};
-document.getElementById("nameInput").addEventListener("keydown",e=>{if(e.key==="Enter"){currentName=e.target.value;render();}});
-document.getElementById("resetBtn").onclick=()=>{currentName="";document.getElementById("nameInput").value="";activeGroup="全部";renderTabs();render()};
+document.getElementById("searchBtn").onclick=()=>{currentName=document.getElementById("nameInput").value;render(true)};
+document.getElementById("nameInput").addEventListener("keydown",e=>{if(e.key==="Enter"){currentName=e.target.value;render(true);}});
+document.getElementById("resetBtn").onclick=()=>{currentName="";document.getElementById("nameInput").value="";activeGroup="全部";renderTabs();render(false)};
 
 renderTabs();
 render();
