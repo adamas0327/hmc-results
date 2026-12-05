@@ -101,7 +101,7 @@
   </div>
 
   <p class="note">
-    数据字段说明：name 姓名；school 学校；group 考试组别；award 奖项；orderInGroup 页面显示为全省名次；cert 证书编号；schoolOrder 同一学校且同一组别内按榜单原始顺序排列的校内名次。学校汇总名次仍按上榜人数与一等奖人数排序。访问次数仅记录当前浏览器本机的页面加载次数，不跨设备累计。<br>
+    数据字段说明：name 姓名；school 学校；group 考试组别；award 奖项；orderInGroup 页面显示为全省名次；cert 证书编号；schoolOrder 同一学校且同一组别内按榜单原始顺序排列的校内名次。学校汇总名次仍按上榜人数与一等奖人数排序。访问次数通过 CountAPI 跨设备累计；接口不可用时显示当前浏览器本机计数兜底。<br>
     来源：第十七届全国大学生数学竞赛初赛官方通知 <a href="https://www.cmathc.org.cn/csmd/390.html">cmathc.org.cn/csmd/390.html</a>；公示名单转载 PDF：<a href="https://www.hbfs.edu.cn/_upload/article/files/18/23/d4c82a4d45b599a1139f67e1e0d9/3e5addd5-70b3-4156-8c22-69a134661ac5.pdf">湖北经济学院法商学院转载件</a>。第十八届正式名单公布后，本测试数据将被清空并替换为官方名单。
   </p>
 </div>
@@ -120,6 +120,8 @@ const stats = document.getElementById("stats");
 const resultCard = document.getElementById("resultCard");
 const listToggle = document.getElementById("listToggle");
 
+const COUNTER_NAMESPACE = "adamas0327.github.io";
+const COUNTER_KEY = "hmc-results-visits";
 let activeGroup = "全部";
 let currentName = "";
 let listExpanded = false;
@@ -222,9 +224,28 @@ function render(expandList=false){
     <div class="stat"><div class="num">${results.length}</div><div class="label">上榜总人数</div></div>
     <div class="stat"><div class="num">${new Set(results.map(r=>r.school)).size}</div><div class="label">涉及学校</div></div>
     <div class="stat"><div class="num">${schools.length}</div><div class="label">学校排名条目</div></div>
-    <div class="stat"><div class="num">${visits}</div><div class="label">本机访问次数</div></div>`;
+    <div class="stat"><div class="num">${visits}</div><div class="label">累计访问次数</div></div>`;
 
   resultMeta.textContent = rows.length? `共 ${rows.length} 条结果` : "";
+}
+
+function updateVisitStat(){
+  const visitNumbers = stats.querySelectorAll(".stat .num");
+  const visitNumber = visitNumbers[visitNumbers.length - 1];
+  if(visitNumber) visitNumber.textContent = visits;
+}
+
+async function syncRemoteVisits(){
+  try {
+    const response = await fetch(`https://api.countapi.xyz/hit/${COUNTER_NAMESPACE}/${COUNTER_KEY}`, {cache:"no-store"});
+    if(!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = await response.json();
+    const remoteVisits = Number(data && data.value);
+    if(Number.isFinite(remoteVisits) && remoteVisits >= 0) {
+      visits = remoteVisits;
+      updateVisitStat();
+    }
+  } catch (_) {}
 }
 
 listToggle.onclick=()=>{listExpanded=!listExpanded;updateListToggle(resultList.children.length)};
@@ -234,6 +255,7 @@ document.getElementById("resetBtn").onclick=()=>{currentName="";document.getElem
 
 renderTabs();
 render();
+syncRemoteVisits();
 </script>
 </body>
 </html>
